@@ -34,6 +34,20 @@
 
 ## Actual impact (заповнити після реалізації)
 
+
 **Actual files changed:**
+- Payments (нові): `src/payments/contract.ts`, `src/payments/index.ts`, `src/payments/internal/StripeAdapter.ts`, `src/payments/internal/normalizeStripeStatus.ts`.
+- Payments (змінено): `src/payments/internal/StripeClient.ts` (прибрано залежність від Orders).
+- Orders: `src/orders/OrderService.ts` (використовує публічні контракти Payments і Inventory).
+- Checkout: `src/checkout/CheckoutController.ts`; `calculateTotal.ts` перенесено з `src/shared/` у `src/checkout/` і зроблено чистим.
+- Inventory: новий `src/inventory/index.ts` (`reserve`, `getAvailable`, `setStock`); `StockRepository.ts` перенесено в `src/inventory/internal/`.
+- `src/demo.ts` (seed залишків через публічний API Inventory).
+- Видалено: `src/orders/mapPaymentStatus.ts`, `src/reports/mapPaymentStatus.ts`, `src/notifications/mapPaymentStatus.ts`, `src/orders/internal/orderMutations.ts`.
+- Тести: `tests/payments.status.test.ts`, `tests/inventory.test.ts`, `tests/calculateTotal.test.ts`, `tests/checkout.contract.test.ts`.
 
 **Difference from prediction and explanation:**
+- Прогноз стосувався лише change request (другий provider і `processing`). Він збігся для Payments, Orders і Checkout, а також для `database.ts` та `config.ts`, які не змінилися. Reports і Notifications змінилися тільки видаленням дублікатів mapping.
+- Прогноз не передбачав змін в `inventory` і `calculateTotal`, бо вони не залежать від provider. Їх змінили окремі вимоги рівня 75 (ownership залишків і local reasoning), а не change request.
+- Непередбачена зміна: `src/demo.ts`. Він записував у `database.stock` напряму, тож після закриття прямого доступу до сховища Inventory його довелося перевести на публічний API.
+- Непередбачене перенесення: `calculateTotal` із `shared/` у `checkout/`, бо його використовує лише Checkout, а `shared/` стимулює залежності без власника.
+- Висновок: change request сам по собі зачепив би лише Payments, Orders і Checkout. Решту змін спричинили вимоги про межі модулів, а не додавання provider, тобто зміна provider тепер локалізована в Payments.
